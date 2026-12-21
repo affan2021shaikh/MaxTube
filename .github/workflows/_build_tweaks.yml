@@ -129,7 +129,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fakeroot libtinfo6 xz-utils zip unzip
+          sudo apt-get install -y --no-install-recommends fakeroot libtinfo6 xz-utils zip unzip libplist-utils
           # make, dpkg/dpkg-deb, binutils(ar), perl, rsync, git, wget, file are preinstalled
           sudo curl -fsSL -o /usr/local/bin/ldid \
             "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_$(uname -m)"
@@ -137,6 +137,13 @@ jobs:
 
       - name: Set THEOS environment variable
         run: echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
+
+      - name: Configure Theos for the Linux toolchain
+        run: |
+          mkdir -p ~/.config/theos
+          # clang >= 11 defaults to -fno-common; several tweaks (e.g. DontEatMyContent)
+          # still rely on tentative definitions in headers being merged.
+          echo 'ADDITIONAL_CFLAGS += -fcommon' >> ~/.config/theos/rc.mk
 
       - name: Cache Theos
         if: ${{ inputs.enable_youpip || inputs.enable_ytuhd || inputs.enable_yq || inputs.enable_ryd || inputs.enable_ytabc || inputs.enable_demc || inputs.enable_ytweaks || inputs.enable_gonerino || inputs.enable_youspeed || inputs.enable_ytlcm || inputs.enable_VolumeBoostYT || inputs.enable_YouGetCaption || inputs.enable_ytpf || inputs.enable_ytpfBETA || inputs.enable_ycq || inputs.enable_ys || inputs.enable_youloop || inputs.enable_youmute || inputs.enable_ytgifbar }}
