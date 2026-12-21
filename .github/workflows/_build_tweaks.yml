@@ -116,7 +116,7 @@ on:
 jobs:
   build-tweaks:
     name: Build Tweaks
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
       - name: Check for conflicting inputs
@@ -127,19 +127,23 @@ jobs:
           fi
           
       - name: Install Dependencies
-        run: brew install make ldid dpkg
-
-      - name: Set PATH environment variable
         run: |
-          echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
-          echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot libtinfo6 xz-utils zip unzip
+          # make, dpkg/dpkg-deb, binutils(ar), perl, rsync, git, wget, file are preinstalled
+          sudo curl -fsSL -o /usr/local/bin/ldid \
+            "https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_$(uname -m)"
+          sudo chmod +x /usr/local/bin/ldid
+
+      - name: Set THEOS environment variable
+        run: echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
 
       - name: Cache Theos
         if: ${{ inputs.enable_youpip || inputs.enable_ytuhd || inputs.enable_yq || inputs.enable_ryd || inputs.enable_ytabc || inputs.enable_demc || inputs.enable_ytweaks || inputs.enable_gonerino || inputs.enable_youspeed || inputs.enable_ytlcm || inputs.enable_VolumeBoostYT || inputs.enable_YouGetCaption || inputs.enable_ytpf || inputs.enable_ytpfBETA || inputs.enable_ycq || inputs.enable_ys || inputs.enable_youloop || inputs.enable_youmute || inputs.enable_ytgifbar }}
         id: theos
         uses: actions/cache@v5
         env:
-          cache-name: theos_cache_9bc7340
+          cache-name: theos_cache_9bc7340_linux
         with:
           path: theos/
           key: ${{ env.cache-name }}
@@ -154,6 +158,14 @@ jobs:
           path: theos
           submodules: recursive
 
+      - name: Install iOS toolchain (Linux)
+        if: ${{ (inputs.enable_youpip || inputs.enable_ytuhd || inputs.enable_yq || inputs.enable_ryd || inputs.enable_ytabc || inputs.enable_demc || inputs.enable_ytweaks || inputs.enable_gonerino || inputs.enable_youspeed || inputs.enable_ytlcm || inputs.enable_VolumeBoostYT || inputs.enable_YouGetCaption || inputs.enable_ytpf || inputs.enable_ytpfBETA || inputs.enable_ycq || inputs.enable_ys || inputs.enable_youloop || inputs.enable_youmute || inputs.enable_ytgifbar) && steps.theos.outputs.cache-hit != 'true' }}
+        run: |
+          mkdir -p "$THEOS/toolchain"
+          curl -fsSL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-$(uname -m).tar.xz" \
+            | tar -xJf - -C "$THEOS/toolchain"
+          "$THEOS/toolchain/linux/iphone/bin/clang" --version
+      
       - name: Download iOS SDK
         if: ${{ (inputs.enable_youpip || inputs.enable_ytuhd || inputs.enable_yq || inputs.enable_ryd || inputs.enable_ytabc || inputs.enable_demc || inputs.enable_ytweaks || inputs.enable_gonerino || inputs.enable_youspeed || inputs.enable_ytlcm || inputs.enable_VolumeBoostYT || inputs.enable_YouGetCaption || inputs.enable_ytpf || inputs.enable_ytpfBETA || inputs.enable_ycq || inputs.enable_ys || inputs.enable_youloop || inputs.enable_youmute || inputs.enable_ytgifbar) && steps.theos.outputs.cache-hit != 'true' }}
         run: |
@@ -161,6 +173,7 @@ jobs:
           cd sdks
           git sparse-checkout set --no-cone iPhoneOS16.5.sdk
           git checkout
+          mkdir -p "$THEOS/sdks"
           mv *.sdk $THEOS/sdks
 
       - name: Download YouTube Plus (by ver)
@@ -361,7 +374,7 @@ jobs:
       - name: Build Gonerino
         if: ${{ inputs.enable_gonerino }}
         run: |
-          cd Gonerino && gmake package FINALPACKAGE=1
+          cd Gonerino && make package FINALPACKAGE=1
           mv packages/*.deb ../gonerino.deb
           
       - name: Build YouSpeed
